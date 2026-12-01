@@ -47,7 +47,7 @@ button{cursor:pointer}
 .kick{font-size:24px;margin-top:6px;color:var(--olive);position:relative}
 .cover h1{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:clamp(48px,14vw,80px);color:var(--red);letter-spacing:-.02em;position:relative;margin:-4px 0 4px}
 .intent{font-size:15px;max-width:32ch;position:relative}
-.pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:1.5px solid var(--ink);background:var(--card);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;min-height:40px}
+.pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;max-width:100%;text-align:left;line-height:1.25;padding-block:8px;border:1.5px solid var(--ink);background:var(--card);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;min-height:40px}
 .pill i{width:9px;height:9px;border-radius:50%;background:#bbb}
 .pill.ok i{background:var(--olive)}.pill.wait i{background:#e0a43a}.pill.off i{background:var(--red)}
 .sec{padding:24px 0 10px}
@@ -140,7 +140,7 @@ textarea.lined{resize:vertical;background:repeating-linear-gradient(transparent 
 .daybox{margin-top:16px;color:var(--bink)}
 .daybox .blk{border-radius:10px}
 .daybox .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
-.daybox .top b{font-family:Caveat,cursive;font-size:28px;font-weight:600;line-height:1.1}
+.daybox .top .ghost{flex:none}.daybox .top b{font-family:Caveat,cursive;font-size:26px;font-weight:600;line-height:1.1}
 .side{display:grid;gap:12px;margin-top:16px}
 @media(min-width:620px){.side{grid-template-columns:1fr 1fr}}
 .notebox{background:#f2b8c9;color:var(--bink);border-radius:14px;padding:14px 16px}
@@ -336,6 +336,14 @@ a.txb{text-decoration:none}
 .fixl{list-style:none;margin:0;padding:0}
 .fixl li{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1px solid var(--line)}
 .gdot{background:#4a7bd0}
+.day.hol>span:first-child{color:var(--red);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+.day.hol{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(226,73,47,.08) 6px 12px)}
+.day.hol.sel{background:var(--pink)}
+.day.today.hol>span:first-child{color:#fff;text-decoration:none}
+.holchip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:var(--red);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.holchip.pf{background:#fdf3e4;color:var(--bink);border:1.5px dashed var(--red)}
+.star{width:10px;height:10px;flex:none;color:var(--red)}
+.gnote{display:block;font-size:12px;font-style:italic;opacity:.85}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -384,6 +392,12 @@ a.txb{text-decoration:none}
     <label>ID do cliente Google (OAuth)<input type="text" name="cid" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com"></label>
     <button class="ghost" type="button" id="cnx">Conectar ao Google</button>
     <label class="ckl"><input type="checkbox" name="showg" class="ck"> Mostrar no planner os eventos do meu Google Agenda</label>
+    <button class="ghost" type="button" id="unhide" hidden>Mostrar de novo os eventos escondidos</button>
+  </div>
+  <div class="box">
+    <b>Feriados</b>
+    <label class="ckl"><input type="checkbox" name="hol" class="ck"> Feriados nacionais, do estado do RJ e da cidade do Rio</label>
+    <label class="ckl"><input type="checkbox" name="pf" class="ck"> Pontos facultativos (segunda e quarta de Carnaval, servidor público, vésperas de Natal e Ano-Novo)</label>
     <p>Seus dados ficam no arquivo “lifeplanner-dados.json” no seu Drive e são salvos sozinhos 2 segundos depois da sua última alteração. Na agenda, use o botão “+ Google” só nos itens que quiser mandar para o Google Agenda.</p>
   </div>
   <div class="box">
@@ -436,6 +450,19 @@ a.txb{text-decoration:none}
   <label>Passo<input type="text" name="t" required maxlength="70"></label>
   <label>Data na agenda (opcional)<input type="date" name="d"></label>
   <div class="actions"><button class="ghost danger" type="button" data-sheetdel="fStep">Apagar</button><button class="ghost" type="button" data-close>Cancelar</button><button class="add" type="submit">Salvar</button></div>
+</form></div>
+
+<div class="sheet" id="fGev"><form>
+  <h3>Ajustes só no planner</h3>
+  <p class="hint" id="gvInfo"></p>
+  <label>Área da vida (cor no planner)<select name="area"><option value="">Sem área (azul do Google)</option></select></label>
+  <label class="ckl"><input type="checkbox" name="chk" class="ck"> Mostrar com check para marcar como feito</label>
+  <label>Nota pessoal (só aparece aqui)<input type="text" name="note" maxlength="120" placeholder="Ex.: levar o esmalte novo"></label>
+  <label class="ckl"><input type="checkbox" name="hide" class="ck"> Esconder do planner</label>
+  <label class="ckl gvall"><input type="checkbox" name="all" class="ck"> Aplicar a todas as repetições deste evento</label>
+  <p class="hint">Nada disso muda o seu Google Agenda. Para mudar título ou horário, abra no Google.</p>
+  <a class="ghost" id="gvLink" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Abrir no Google Agenda</a>
+  <div class="actions"><button class="ghost" type="button" data-close>Cancelar</button><button class="add" type="submit">Salvar</button></div>
 </form></div>
 
 <div class="sheet" id="fSearch"><form>
@@ -530,7 +557,7 @@ SAMPLE.events.push({id:uid(),t:"Academia",d:wkStart(TODAY),h:"07:00",area:"saude
  .forEach(([a,cat,v,desc,place])=>SAMPLE.fin.tx.push({id:uid(),type:"out",v,cat,d:addD(TODAY,-a),desc,place}));
 SAMPLE.fin.tx.push({id:uid(),type:"in",v:5200,cat:"entrada",d:addD(TODAY,-25),desc:"Salário",place:""});
 function norm(s){
-  const d={vision:[],events:[],goals:[],tasks:{},prio:{},tmw:{},habits:[],hlog:{},bdays:[],mnotes:{},wprio:{},mood:{},refl:{},ritual:{dreams:["","",""],leave:"",take:""},fin:{budgets:{},alerted:{},tx:[],fixed:[],gen:{}}};
+  const d={vision:[],events:[],goals:[],tasks:{},prio:{},tmw:{},habits:[],hlog:{},bdays:[],mnotes:{},wprio:{},mood:{},refl:{},ritual:{dreams:["","",""],leave:"",take:""},fin:{budgets:{},alerted:{},tx:[],fixed:[],gen:{}},gover:{}};
   for(const k in d)if(s[k]==null)s[k]=d[k];
   for(const k of ["budgets","alerted","tx","fixed","gen"])if(s.fin[k]==null)s.fin[k]=(k==="tx"||k==="fixed")?[]:{};
   if(!Array.isArray(s.ritual.dreams))s.ritual.dreams=["","",""];
@@ -554,7 +581,9 @@ function getClient(){const cid=(ls.get("lp_cid")||"").trim();
   if(tc&&tcId===cid)return tc;
   tcId=cid;tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events",
     callback:r=>{if(r.error){status("off","Drive: não autorizado");return}
-      tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;ls.set("lp_linked2","1");afterConnect()},
+      tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;
+      try{const oa=google.accounts.oauth2;if(oa.hasGrantedAllScopes&&!oa.hasGrantedAllScopes(r,"https://www.googleapis.com/auth/drive.file")){ls.set("lp_linked2","");status("off","Faltou permitir o Drive — toque e marque todas as caixas");return}}catch(x){}
+      ls.set("lp_linked2","1");afterConnect()},
     error_callback:()=>status("off","Drive: toque para conectar")});
   return tc}
 function connect(){
@@ -564,7 +593,18 @@ function connect(){
   c.requestAccessToken({prompt:ls.get("lp_linked2")?"":"consent"})}
 async function g(path,opt={}){const r=await fetch(API+path,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+tok}});
   if(r.status===401){tok=null;throw new Error("auth")}
-  if(!r.ok)throw new Error("http "+r.status);return r}
+  if(!r.ok){let reason="",msg="";try{const j=await r.json();const er=j.error||{};msg=er.message||"";reason=((er.errors||[])[0]||{}).reason||(((er.details||[]).find(x=>x.reason)||{}).reason)||er.status||""}catch(x){}
+    const api=path.includes("/calendar/")?"Calendar":"Drive",s=(reason+" "+msg).toLowerCase();
+    if(s.includes("accessnotconfigured")||s.includes("service_disabled")||s.includes("has not been used")||s.includes("is disabled"))throw new Error("api:"+api);
+    if(s.includes("insufficient")||s.includes("scope"))throw new Error("scope:"+api);
+    throw new Error("http "+r.status+" "+(reason||msg).slice(0,60))}
+  return r}
+function gErr(e){const m=String(e&&e.message||e);
+  if(m==="auth")return "Drive: toque para reconectar";
+  if(m.startsWith("api:"))return `Ative a Google ${m.slice(4)} API no Google Cloud e toque aqui`;
+  if(m.startsWith("scope:")){ls.set("lp_linked2","");return `Faltou permitir o ${m.slice(6)==="Drive"?"Drive":"Google Agenda"} — toque e marque todas as caixas`}
+  if(m==="Failed to fetch"||m.includes("NetworkError"))return "Drive: sem internet, toque para tentar";
+  return "Drive: erro ("+m.replace("http ","")+") — toque para tentar"}
 async function afterConnect(){
   try{
     if(!fileId){const q=encodeURIComponent(`name='${FNAME}' and trashed=false`);
@@ -583,7 +623,7 @@ async function afterConnect(){
     ls.set("lp_fileid",fileId);ls.set("lp_synced","1");
     if(dirty)await push();else status("ok","Drive: sincronizado "+hhmm());
     gFetch(true);
-  }catch(e){status("off",e.message==="auth"?"Drive: toque para reconectar":"Drive: erro, toque para tentar")}
+  }catch(e){status("off",gErr(e))}
 }
 async function push(){
   if(!dirty)return;
@@ -592,7 +632,7 @@ async function push(){
   saving=true;status("wait","Drive: salvando…");
   try{await g(`/upload/drive/v3/files/${fileId}?uploadType=media`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)});
     dirty=false;ls.set("lp_dirty","0");status("ok","Drive: salvo às "+hhmm())}
-  catch(e){status("off",e.message==="auth"?"Drive: toque para reconectar (alterações guardadas no celular)":"Drive: falhou, toque para tentar")}
+  catch(e){status("off",e.message==="auth"?"Drive: toque para reconectar (alterações guardadas no celular)":gErr(e))}
   saving=false}
 /* ---------- Google Agenda (só o que você escolher) ---------- */
 const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Sao_Paulo";
@@ -614,7 +654,7 @@ async function gcalPush(o,d,quiet){
     const j=await (await g(path,{method:o.gc?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(gBody(o,d))})).json();
     o.gc=j.id;o.gu=j.updated;persist();render();if(!quiet)toast("Google Agenda atualizado");return true}
   catch(e){if(o.gc&&String(e.message).includes("404")){delete o.gc;return gcalPush(o,d,quiet)}
-    toast(e.message==="auth"?"Login do Google expirou — toque de novo":"Não deu para falar com o Google Agenda");if(e.message==="auth")status("off","Drive: toque para reconectar");return false}}
+    toast(e.message==="auth"?"Login do Google expirou — toque de novo":gErr(e).replace("Drive: ",""));if(e.message==="auth")status("off","Drive: toque para reconectar");return false}}
 /* traz eventos do Google para o planner e recebe as mudanças feitas lá */
 function needRange(){const ks=[iso(new Date(cur.getFullYear(),cur.getMonth(),1)),wk,dayK,sel,TODAY].sort();return [addD(ks[0],-7),addD(ks[ks.length-1],45)]}
 async function gFetch(force){
@@ -681,7 +721,21 @@ const tag=a=>{const[n,c,l]=AR(a);return `<span class="tag" style="background:${l
 const H=(a,b)=>`<div class="head"><h2><span class="cond">${a}</span><span class="scr">${b}</span></h2>`;
 
 /* ---------- itens de um dia (ligam Hoje, Agenda, Semana e Metas) ---------- */
+/* ---------- feriados (Brasil + estado do RJ + cidade do Rio) ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h2=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h2-k)%7,m=Math.floor((a+11*h2+22*l)/451),mo=Math.floor((h2+l-7*m+114)/31),da=((h2+l-7*m+114)%31)+1;return iso(new Date(y,mo-1,da))}
+const HC={};
+function holidays(y){if(HC[y])return HC[y];const E=easter(y),L={},add=(k,n,t)=>{(L[k]=L[k]||[]).push({n,t})};
+  [["01-01","Confraternização Universal","nacional"],["04-21","Tiradentes","nacional"],["05-01","Dia do Trabalho","nacional"],["09-07","Independência do Brasil","nacional"],["10-12","Nossa Senhora Aparecida","nacional"],["11-02","Finados","nacional"],["11-15","Proclamação da República","nacional"],["11-20","Dia de Zumbi e da Consciência Negra","nacional"],["12-25","Natal","nacional"],
+   ["01-20","Dia de São Sebastião","cidade do Rio"],["04-23","Dia de São Jorge","estadual RJ"]].forEach(([md,n,t])=>add(y+"-"+md,n,t));
+  add(addD(E,-2),"Sexta-feira Santa","nacional");add(addD(E,-47),"Carnaval","estadual RJ");add(addD(E,60),"Corpus Christi","estadual RJ");
+  add(addD(E,-48),"Segunda de Carnaval","ponto facultativo");add(addD(E,-46),"Quarta-feira de Cinzas","ponto facultativo");
+  [["10-28","Dia do Servidor Público"],["12-24","Véspera de Natal"],["12-31","Véspera de Ano-Novo"]].forEach(([md,n])=>add(y+"-"+md,n,"ponto facultativo"));
+  return HC[y]=L}
+function hols(k){if(ls.get("lp_hol")==="0")return[];const pf=ls.get("lp_pf")==="1";return (holidays(+k.slice(0,4))[k]||[]).filter(x=>pf||x.t!=="ponto facultativo")}
+const STAR=`<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 0l7 28 22-18-10 27 29 2-25 15 22 19-28-4 4 29-21-20-21 20 4-29-28 4 22-19L2 39l29-2L21 10l22 18z"/></svg>`;
 const FREQN={daily:"todo dia",weekdays:"dias úteis",weekly:"toda semana",monthly:"todo mês",yearly:"todo ano"};
+function gov(x){return S.gover[x.id]||(x.rid&&S.gover[x.rid])||{}}
+function govKey(x){return S.gover[x.id]?x.id:(x.rid&&S.gover[x.rid]?x.rid:x.id)}
 function occurs(e,k){
   if(!e.freq)return e.d===k;
   if(k<e.d||(e.until&&k>e.until)||(e.skip&&e.skip.includes(k)))return false;
@@ -691,23 +745,25 @@ function occurs(e,k){
     case"yearly":return k.slice(5)===e.d.slice(5)}return false}
 function items(k){
   const out=[],mine=new Set();
+  hols(k).forEach(x=>out.push({kind:"hol",id:"h"+k,h:"",t:x.n,sub:x.t==="ponto facultativo"?"Ponto facultativo":"Feriado "+x.t}));
   S.events.forEach(e=>{if(e.gc)mine.add(e.gc);if(!occurs(e,k))return;const sub=(e.chk?"Tarefa":AR(e.area)[0])+(e.freq?" · ↻ "+FREQN[e.freq]:"");
     out.push({kind:e.chk?"rtask":"ev",id:e.id,gc:e.gc,h:e.h||"",t:e.t,done:!!(e.done&&e.done[k]),sub,c:AR(e.area)[1]})});
   (S.tasks[k]||[]).forEach(t=>{if(t.gc)mine.add(t.gc);out.push({kind:"task",id:t.id,gc:t.gc,h:"",t:t.t,done:t.done,sub:"Tarefa"})});
   for(const kk in S.tasks)S.tasks[kk].forEach(t=>{if(t.gc)mine.add(t.gc)});
-  if(ls.get("lp_showg")!=="0")(GC[k]||[]).forEach(x=>{if(mine.has(x.id)||mine.has(x.rid))return;out.push({kind:"gev",id:x.id,h:x.h,t:x.t,sub:"Google Agenda",link:x.link,c:"#4a7bd0"})});
+  if(ls.get("lp_showg")!=="0")(GC[k]||[]).forEach(x=>{if(mine.has(x.id)||mine.has(x.rid))return;const ov=gov(x);if(ov.hide)return;
+    out.push({kind:ov.chk?"gtask":"gev",id:x.id,rid:x.rid,h:x.h,t:x.t,done:!!(ov.done&&ov.done[k]),note:ov.note||"",sub:(ov.area?AR(ov.area)[0]+" · ":"")+"Google Agenda",link:x.link,c:ov.area?AR(ov.area)[1]:"#4a7bd0"})});
   S.goals.forEach(g=>g.steps.forEach(s=>{if(s.d===k)out.push({kind:"step",id:s.id,gid:g.id,h:"",t:s.t,done:s.done,sub:"Meta: "+g.t,c:AR(g.area)[1]})}));
   const md=k.slice(5);S.bdays.filter(b=>b.d.slice(5)===md).forEach(b=>out.push({kind:"bday",id:b.id,h:"",t:"Aniversário de "+b.n,sub:"Todo ano"}));
-  return out.sort((a,b)=>(a.h||"99").localeCompare(b.h||"99"))}
+  return out.sort((a,b)=>(a.kind==="hol"?"00":(a.h||"99")).localeCompare(b.kind==="hol"?"00":(b.h||"99")))}
 function itemsHTML(k){
   const L=items(k);
   if(!L.length)return `<div class="empty">Nada marcado para este dia</div>`;
   return `<ul class="items">${L.map(it=>{
-    const lead=it.kind==="task"||it.kind==="step"||it.kind==="rtask"?`<input type="checkbox" class="ck" ${it.done?"checked":""} data-tog="${it.kind}" data-id="${esc(it.id)}" data-gid="${esc(it.gid||"")}" data-k="${k}" aria-label="Concluir">`
+    const lead=it.kind==="hol"?STAR:it.kind==="task"||it.kind==="step"||it.kind==="rtask"||it.kind==="gtask"?`<input type="checkbox" class="ck" ${it.done?"checked":""} data-tog="${it.kind}" data-id="${esc(it.id)}" data-gid="${esc(it.gid||"")}" data-k="${k}" aria-label="Concluir">`
       :it.kind==="bday"?`<span class="ring"></span>`:`<span class="dot" style="background:${it.c}"></span>`;
     const del=it.kind==="ev"||it.kind==="rtask"?`data-dele="${esc(it.id)}" data-k="${k}"`:it.kind==="task"?`data-delt="${esc(it.id)}" data-k="${k}"`:it.kind==="bday"?`data-delb="${esc(it.id)}"`:"";
-    const body=`${esc(it.t)}<small>${esc(it.sub)}</small>`;
-    const txt=it.kind==="gev"?(/^https:\/\//.test(it.link||"")?`<a class="txb" href="${esc(it.link)}" target="_blank" rel="noopener">${body}</a>`:`<span class="txb">${body}</span>`)
+    const body=`${esc(it.t)}<small>${esc(it.sub)}</small>${it.note?`<span class="gnote">${esc(it.note)}</span>`:""}`;
+    const txt=it.kind==="hol"?`<span class="txb" style="cursor:default">${body}</span>`:(it.kind==="gev"||it.kind==="gtask")?`<button type="button" class="txb" data-gev="${esc(it.id)}" data-k="${k}">${body}</button>`
       :`<button type="button" class="txb" data-editi="${it.kind}" data-id="${esc(it.id)}" data-gid="${esc(it.gid||"")}" data-k="${k}" aria-label="Editar ${esc(it.t)}">${body}</button>`;
     return `<li class="${it.done?"done":""}">${lead}${it.h?`<span class="tm">${esc(it.h)}</span>`:""}${txt}${it.kind==="ev"||it.kind==="task"||it.kind==="rtask"?`<button class="gb ${it.gc?"on":""}" type="button" data-gcal="${it.kind}" data-id="${esc(it.id)}" data-k="${k}" aria-label="${it.gc?"Tirar do":"Enviar para o"} Google Agenda">${it.gc?"✓ Google":"+ Google"}</button>`:""}${del?`<button class="del" type="button" ${del} aria-label="Remover">×</button>`:""}</li>`}).join("")}</ul>`}
 const addRow=k=>`<form class="addrow" data-additem="${k}"><input class="lined" type="text" name="t" placeholder="Adicionar tarefa ou compromisso…" maxlength="70" aria-label="Novo item"><input class="lined" type="time" name="h" aria-label="Hora (opcional)"><button class="plus" type="submit" aria-label="Adicionar">+</button></form>`;
@@ -719,7 +775,7 @@ function renderHoje(){
   const dTx=S.fin.tx.filter(t=>t.d===k&&t.type!=="in"),dTot=dTx.reduce((a,t)=>a+t.v,0);
   $("#v-hoje").innerHTML=`${alertsHTML(mKey(TODAY))}
   <div class="pad">
-    <div class="blk b-olive full"><div class="dayhead"><button class="circ" type="button" data-dn="-1" aria-label="Dia anterior">‹</button><div class="ttl"><b>${esc(lbl)}</b><span>${esc(fmt(k,{weekday:"long",day:"numeric",month:"long"}))}</span></div><button class="circ" type="button" data-dn="1" aria-label="Próximo dia">›</button></div>
+    <div class="blk b-olive full"><div class="dayhead"><button class="circ" type="button" data-dn="-1" aria-label="Dia anterior">‹</button><div class="ttl"><b>${esc(lbl)}</b><span>${esc(fmt(k,{weekday:"long",day:"numeric",month:"long"}))}</span>${hols(k).map(x=>`<br><span class="holchip ${x.t==="ponto facultativo"?"pf":""}">${esc(x.n)}</span>`).join("")}</div><button class="circ" type="button" data-dn="1" aria-label="Próximo dia">›</button></div>
       ${isT?"":`<div style="text-align:center;margin-top:6px"><button class="linkbtn" style="color:var(--bink)" type="button" data-dn="0">voltar para hoje</button></div>`}</div>
     <div class="blk b-blue"><h4>Prioridade</h4>${S.tmw[k]?`<div class="note-y">Recado do dia anterior: ${esc(S.tmw[k])}</div>`:""}<input class="lined" type="text" maxlength="90" placeholder="A coisa mais importante do dia…" data-map="prio" data-key="${k}" value="${esc(S.prio[k]||"")}"></div>
     <div class="blk b-peach"><h4>Hábitos</h4>${S.habits.length?`<div class="habs">${S.habits.map(h=>`<button type="button" class="hb ${done.includes(h.id)?"on":""}" data-hab="${esc(h.id)}" data-k="${k}"><i style="border-color:${h.c};background:${done.includes(h.id)?h.c:"transparent"}"></i>${esc(h.t)}</button>`).join("")}</div>`:`<div class="empty">Crie hábitos na aba Metas</div>`}</div>
@@ -740,8 +796,9 @@ function renderAgenda(){
     const start=new Date(cur);start.setDate(1-cur.getDay());
     let g=["D","S","T","Q","Q","S","S"].map(d=>`<div class="wd">${d}</div>`).join("");
     for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);
-      const dots=items(k).slice(0,4).map(it=>it.kind==="bday"?`<i class="b"></i>`:`<i style="background:${it.c||"var(--wine)"}"></i>`).join("");
-      g+=`<button type="button" class="day ${d.getMonth()!==cur.getMonth()?"out":""} ${k===TODAY?"today":""} ${k===sel?"sel":""}" data-day="${k}"><span>${d.getDate()}</span><span class="dots">${dots}</span></button>`}
+      const isH=hols(k).some(x=>x.t!=="ponto facultativo");
+      const dots=items(k).filter(it=>it.kind!=="hol").slice(0,4).map(it=>it.kind==="bday"?`<i class="b"></i>`:`<i style="background:${it.c||"var(--wine)"}"></i>`).join("");
+      g+=`<button type="button" class="day ${d.getMonth()!==cur.getMonth()?"out":""} ${k===TODAY?"today":""} ${k===sel?"sel":""} ${isH?"hol":""}" data-day="${k}" ${isH?`aria-label="${d.getDate()}, feriado"`:""}><span>${d.getDate()}</span><span class="dots">${dots}</span></button>`}
     const mk=iso(cur).slice(0,7),mb=S.bdays.filter(b=>+b.d.slice(5,7)===cur.getMonth()+1).sort((a,b)=>a.d.slice(8).localeCompare(b.d.slice(8)));
     h+=`<div class="card"><div class="cal-h"><button class="nav" data-mn="-1" type="button" aria-label="Mês anterior">‹</button><h3>${esc(cap(cur.toLocaleDateString("pt-BR",{month:"long"}))+" "+cur.getFullYear())}</h3><button class="nav" data-mn="1" type="button" aria-label="Próximo mês">›</button></div><div class="grid">${g}</div></div>
     <div class="daybox"><div class="blk b-pink"><div class="top"><b>${esc((sel===TODAY?"Hoje, ":"")+fmt(sel,{weekday:"long",day:"numeric",month:"long"}))}</b><button class="ghost" type="button" data-openday="${sel}">Abrir dia</button></div>
@@ -756,7 +813,7 @@ function renderAgenda(){
     h+=`<div class="cal-h"><button class="nav" data-wk="-1" type="button" aria-label="Semana anterior">‹</button><h3 style="font-size:22px">${esc(fmt(wk,{day:"numeric",month:"short"})+" – "+fmt(end,{day:"numeric",month:"short"}))}</h3><button class="nav" data-wk="1" type="button" aria-label="Próxima semana">›</button></div>
     <div class="wprio"><h4>Prioridade da semana</h4><input class="lined" type="text" maxlength="90" placeholder="O foco desta semana…" data-map="wprio" data-key="${wk}" value="${esc(S.wprio[wk]||"")}"></div>`;
     for(let i=0;i<7;i++){const k=addD(wk,i),L=items(k);
-      h+=`<button type="button" class="wrow ${k===TODAY?"tod":""}" data-openday="${k}"><span class="wl">${WD[i]}<small>${D(k).getDate()}</small></span><span class="wc">${L.length?L.slice(0,4).map(it=>`<span>${it.kind==="bday"?`<i class="ring"></i>`:`<i class="dot" style="background:${it.c||"var(--wine)"}"></i>`}${it.h?`<b>${esc(it.h)}</b>`:""} <span style="${it.done?"text-decoration:line-through;opacity:.6":""}">${esc(it.t)}</span></span>`).join("")+(L.length>4?`<em>+${L.length-4} itens</em>`:""):`<em>livre</em>`}</span></button>`}
+      h+=`<button type="button" class="wrow ${k===TODAY?"tod":""}" data-openday="${k}"><span class="wl">${WD[i]}<small>${D(k).getDate()}</small></span><span class="wc">${L.length?L.slice(0,4).map(it=>`<span>${it.kind==="hol"?STAR:it.kind==="bday"?`<i class="ring"></i>`:`<i class="dot" style="background:${it.c||"var(--wine)"}"></i>`}${it.h?`<b>${esc(it.h)}</b>`:""} <span style="${it.done?"text-decoration:line-through;opacity:.6":""}">${esc(it.t)}</span></span>`).join("")+(L.length>4?`<em>+${L.length-4} itens</em>`:""):`<em>livre</em>`}</span></button>`}
     h+=`<p class="note" style="margin-top:10px">toque num dia para abrir a página dele</p>`;
   }
   $("#v-agenda").innerHTML=h}
@@ -964,7 +1021,12 @@ function openSheet(id,ed){close();ED=ed||null;const f=$("#"+id+" form");f.reset(
   if(id==="fBudget")$("#budFields").innerHTML=Object.entries(CATS).map(([c,[n,col]])=>`<label style="grid-template-columns:1fr 140px;align-items:center;display:grid"><span style="display:flex;gap:8px;align-items:center"><i class="dot" style="background:${col}"></i>${n}</span><input type="number" name="b_${c}" min="0" step="1" inputmode="numeric" placeholder="sem limite" value="${S.fin.budgets[c]||""}"></label>`).join("");
   if(id==="fVision"&&vF!=="all"&&!ED)f.area.value=vF;
   if(id==="fGoal"&&gF!=="all"&&!ED)f.area.value=gF;
-  if(id==="fMe")f.showg.checked=ls.get("lp_showg")!=="0";
+  if(id==="fMe"){f.showg.checked=ls.get("lp_showg")!=="0";f.hol.checked=ls.get("lp_hol")!=="0";f.pf.checked=ls.get("lp_pf")==="1";$("#unhide").hidden=!Object.values(S.gover).some(o=>o.hide)}
+  if(id==="fGev"){const x=(GC[ED.k]||[]).find(y=>y.id===ED.id);if(x){ED.x=x;const ov=gov(x);
+    if(f.area.options.length<2)f.area.insertAdjacentHTML("beforeend",opts);
+    $("#gvInfo").textContent=`${x.t} · ${fmt(ED.k,{weekday:"long",day:"numeric",month:"long"})}${x.h?" às "+x.h:""}`;
+    f.area.value=ov.area||"";f.chk.checked=!!ov.chk;f.note.value=ov.note||"";f.hide.checked=!!ov.hide;f.all.checked=!!(x.rid&&S.gover[x.rid]);f.querySelector(".gvall").hidden=!x.rid;
+    const a=$("#gvLink");if(/^https:\/\//.test(x.link||"")){a.href=x.link;a.hidden=false}else a.hidden=true}}
   if(id==="fSearch"){$("#sres").innerHTML="";setTimeout(()=>f.q.focus(),60)}
   $("#"+id).classList.add("open");setTimeout(()=>{const i=f.querySelector("input[type=text]");if(i&&id!=="fMe")i.focus()},50)}
 function close(){$$(".sheet").forEach(s=>s.classList.remove("open"))}
@@ -979,7 +1041,7 @@ $("#exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObje
 $("#wipe").onclick=()=>{snap();const keep={name:S.name,word:S.word,year:S.year,intent:S.intent,ticker:S.ticker};S=norm(Object.assign({},keep));close();save("Planner em branco, pronto para você",true)};
 $("#impB").onclick=()=>$("#imp").click();
 $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.vision||!d.goals||!d.events)throw 0;snap();S=norm(d);close();save("Backup importado",true)}catch(x){toast("Arquivo inválido")}};r.readAsText(f);e.target.value=""};
-$("#fMe form").onsubmit=e=>{e.preventDefault();const f=e.target;ls.set("lp_cid",f.cid.value.trim());ls.set("lp_showg",f.showg.checked?"1":"0");if(f.showg.checked)gRange=null;S.name=f.name.value.trim();S.word=f.word.value.trim();S.year=f.year.value.trim();S.intent=f.intent.value.trim();S.ticker=f.ticker.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12);close();save("Planner atualizado")};
+$("#fMe form").onsubmit=e=>{e.preventDefault();const f=e.target;ls.set("lp_hol",f.hol.checked?"1":"0");ls.set("lp_pf",f.pf.checked?"1":"0");ls.set("lp_cid",f.cid.value.trim());ls.set("lp_showg",f.showg.checked?"1":"0");if(f.showg.checked)gRange=null;S.name=f.name.value.trim();S.word=f.word.value.trim();S.year=f.year.value.trim();S.intent=f.intent.value.trim();S.ticker=f.ticker.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12);close();save("Planner atualizado")};
 $("#fVision form").onsubmit=async e=>{e.preventDefault();const f=e.target,ed=ED;const file=f.img.files[0];const img=file?await shrink(file):null;
   if(ed){const v=S.vision.find(x=>x.id===ed.id);if(v){snap();v.t=f.t.value.trim();v.area=f.area.value;if(img)v.img=img;else if(f.rm.checked)v.img=null}close();save("Sonho atualizado",true);return}
   S.vision.unshift({id:uid(),t:f.t.value.trim(),area:f.area.value,img});close();save("Sonho adicionado")};
@@ -999,6 +1061,12 @@ $$("[data-evkind]").forEach(b=>b.onclick=()=>setEvKind(b.dataset.evkind));
 $("#fEvent form").rem.addEventListener("change",e=>{if(+e.target.value>0&&tokenOk())$("#fEvent form").gc.checked=true});
 $("#fStep form").onsubmit=e=>{e.preventDefault();const f=e.target,ed=ED;const g=S.goals.find(x=>x.id===ed.gid),s=g&&g.steps.find(x=>x.id===ed.id);if(s){snap();s.t=f.t.value.trim();s.d=f.d.value||""}close();save("Passo atualizado",true)};
 $("#fSearch form").onsubmit=e=>e.preventDefault();
+$("#unhide").onclick=()=>{Object.values(S.gover).forEach(o=>delete o.hide);close();save("Eventos do Google visíveis de novo")};
+$("#fGev form").onsubmit=e=>{e.preventDefault();const f=e.target,ed=ED,x=ed&&ed.x;if(!x)return close();snap();
+  const old=gov(x),key=f.all.checked&&x.rid?x.rid:x.id;
+  if(key===x.rid)delete S.gover[x.id];else if(x.rid&&S.gover[x.rid]&&!f.all.checked){/* só este: copia o ajuste geral */}
+  S.gover[key]={area:f.area.value,chk:f.chk.checked,note:f.note.value.trim(),hide:f.hide.checked,done:old.done||{}};
+  close();save(f.hide.checked?"Evento escondido do planner (o Google não muda)":"Ajustes salvos só no planner",true)};
 $("#fSearch form").q.addEventListener("input",e=>runSearch(e.target.value));
 $("#fGoal form").onsubmit=e=>{e.preventDefault();const f=e.target;const t=parseFloat(f.target.value);
   if(ED){const g=S.goals.find(x=>x.id===ED.id);if(g){snap();g.t=f.t.value.trim();g.area=f.area.value;g.due=f.due.value;g.target=t>0?t:0;if(!g.saved)g.saved=0}close();save("Meta atualizada",true);return}
@@ -1038,7 +1106,8 @@ function runSearch(q){
   for(const k in S.wprio)add("foco da semana",S.wprio[k],"Semana de "+dl(k),{week:k});
   for(const k in S.refl){const r=S.refl[k];[r.a,r.b,r.c].forEach(x=>x&&add("reflexão",x,cap(D(k+"-01").toLocaleDateString("pt-BR",{month:"long",year:"numeric"})),{refl:k}))}
   const r=S.ritual;[...(r.dreams||[]),r.leave,r.take].forEach(x=>x&&add("ritual",x,"Ritual de ano novo",{tab:"visao"}));
-  for(const k in GC)GC[k].forEach(x=>add("google",x.t,dl(k)+(x.h?" · "+x.h:""),{day:k}));
+  for(const k in GC)GC[k].forEach(x=>{const ov=gov(x);add("google",x.t,dl(k)+(x.h?" · "+x.h:"")+(ov.note?" · "+ov.note:""),{day:k},x.t+" "+(ov.note||""))});
+  [now.getFullYear(),now.getFullYear()+1].forEach(y=>{const H=holidays(y);for(const k in H)H[k].forEach(x=>add("feriado",x.n,dl(k)+" · "+x.t,{day:k}))});
   SR=L.slice(0,60);
   const hl=s=>{const i=nrm(s).indexOf(Q);return i<0?esc(s):esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+Q.length))+"</mark>"+esc(s.slice(i+Q.length))};
   box.innerHTML=SR.length?SR.map((x,i)=>`<button type="button" data-sr="${i}"><span class="ty">${esc(x.ty)}</span><b>${hl(String(x.t).slice(0,90))}</b><small>${esc(x.sub)}</small></button>`).join("")+(L.length>60?`<p class="hint">Mostrando 60 de ${L.length}. Digite mais para filtrar.</p>`:""):`<p class="hint">Nada encontrado para “${esc(q)}”</p>`}
@@ -1060,6 +1129,7 @@ $$(".tabs button").forEach(b=>{b.insertAdjacentHTML("afterbegin",TST);b.addEvent
 /* ---------- eventos gerais ---------- */
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.open){openSheet(d.open);return}
+  if(d.gev){openSheet("fGev",{id:d.gev,k:d.k});return}
   if(d.sr!==undefined){const x=SR[+d.sr];if(x)goSearch(x);return}
   if(d.editi){const k=d.editi;if(k==="step")openSheet("fStep",{gid:d.gid,id:d.id});else openSheet("fEvent",{id:d.id,k:d.k});return}
   if(d.editg){openSheet("fGoal",{id:d.editg});return}
@@ -1113,6 +1183,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   if(d.dels){snap();const g=S.goals.find(x=>x.id===d.gid);if(g){g.steps=g.steps.filter(s=>s.id!==d.dels);save("Passo removido",true)}}
 });
 document.addEventListener("change",e=>{const c=e.target;if(!c.dataset||!c.dataset.tog)return;const d=c.dataset;
+  if(d.tog==="gtask"){const x=(GC[d.k]||[]).find(y=>y.id===d.id);if(x){const key=govKey(x),o=S.gover[key]=S.gover[key]||{chk:true};o.done=o.done||{};if(c.checked)o.done[d.k]=1;else delete o.done[d.k];save()}}
   if(d.tog==="rtask"){const ev=S.events.find(x=>x.id===d.id);if(ev){ev.done=ev.done||{};if(c.checked)ev.done[d.k]=1;else delete ev.done[d.k];save()}}
   if(d.tog==="task"){const t=(S.tasks[d.k]||[]).find(x=>x.id===d.id);if(t){t.done=c.checked;save()}}
   if(d.tog==="step"){const g=S.goals.find(x=>x.id===d.gid);const s=g&&g.steps.find(x=>x.id===d.id);if(s){s.done=c.checked;save(pct(g)===100?"Meta concluída!":"")}}});
